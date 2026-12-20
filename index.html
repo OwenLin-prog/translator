@@ -169,6 +169,147 @@
       />
     </div>
 
+    <!-- Cambridge Dictionary Lookup Bar -->
+    <section class="mb-6 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-indigo-500 shrink-0"></span>
+          <h2 class="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100">
+            劍橋詞彙查詢（Cambridge Dictionary）
+          </h2>
+          <span class="hidden sm:inline-block px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 text-[10px] font-semibold">
+            IPA 音標・詞性・例句
+          </span>
+        </div>
+        <span class="text-[11px] text-slate-400 dark:text-slate-500">
+          因瀏覽器限制無法直接內嵌官網，頁內查詢採用 Gemini API 呈現劍橋格式
+        </span>
+      </div>
+
+      <div class="p-4">
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <!-- Direction Selector -->
+          <select
+            id="dictDirectionSelect"
+            aria-label="詞彙查詢方向"
+            class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 shrink-0"
+          >
+            <option value="zh-en">中 → 英</option>
+            <option value="en-zh">英 → 中</option>
+          </select>
+
+          <!-- Search Input -->
+          <div class="relative flex-1 min-w-0">
+            <input
+              id="dictSearchInput"
+              type="text"
+              placeholder="輸入中文或英文單字/詞彙查詢，例如：逾時、驗證、校準、timeout..."
+              class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-950/60 pl-3.5 pr-9 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition-all"
+            />
+            <button
+              id="dictClearBtn"
+              type="button"
+              aria-label="清除詞彙搜尋"
+              class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-sm px-1"
+            >
+              ×
+            </button>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="flex items-center gap-2 shrink-0">
+            <button
+              id="dictLookupBtn"
+              type="button"
+              class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white text-xs sm:text-sm font-semibold shadow-sm disabled:opacity-60 disabled:cursor-not-allowed transition-all"
+            >
+              <svg id="dictLookupIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
+              </svg>
+              <svg id="dictLookupSpinner" class="w-4 h-4 animate-spin hidden" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+              </svg>
+              <span id="dictLookupText">查詢詞彙</span>
+            </button>
+
+            <button
+              id="openCambridgeBtn"
+              type="button"
+              class="inline-flex items-center justify-center gap-1 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors"
+              title="在新分頁開啟劍橋詞典官方頁面"
+            >
+              <span>開啟劍橋官網 ↗</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Collapsible Dictionary Result Panel -->
+        <div id="dictResultPanel" class="hidden mt-4 pt-4 border-t border-slate-100 dark:border-slate-800">
+          <!-- Error message inside panel -->
+          <div id="dictErrorBox" class="hidden rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 p-3 text-xs text-red-700 dark:text-red-300 whitespace-pre-line"></div>
+
+          <!-- Entry content -->
+          <div id="dictEntryContent" class="hidden flex-col gap-3">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span id="dictHeadword" class="text-lg font-bold text-slate-900 dark:text-slate-100"></span>
+                  <span id="dictPos" class="px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-[11px] font-semibold italic"></span>
+                  <span id="dictModelBadge" class="hidden text-[10px] px-2 py-0.5 rounded-full font-medium"></span>
+                </div>
+                <div id="dictPhonetics" class="mt-1 flex flex-wrap items-center gap-3 text-xs text-slate-500 dark:text-slate-400 font-mono"></div>
+              </div>
+
+              <!-- Quick Entry Actions -->
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button
+                  id="dictCopyWordBtn"
+                  type="button"
+                  class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 transition-colors"
+                >
+                  複製譯詞
+                </button>
+                <button
+                  id="dictInsertToInputBtn"
+                  type="button"
+                  class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50/70 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/60 text-xs font-medium text-blue-700 dark:text-blue-300 transition-colors"
+                >
+                  帶入翻譯框
+                </button>
+                <button
+                  id="dictAddGlossaryBtn"
+                  type="button"
+                  class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-xs font-medium text-emerald-700 dark:text-emerald-300 transition-colors"
+                >
+                  + 加入名詞庫
+                </button>
+                <button
+                  id="dictClosePanelBtn"
+                  type="button"
+                  class="px-2 py-1.5 rounded-lg text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
+                >
+                  收合
+                </button>
+              </div>
+            </div>
+
+            <!-- Definition -->
+            <p id="dictDefinition" class="text-sm text-slate-700 dark:text-slate-200 leading-relaxed"></p>
+
+            <!-- Common Equivalents -->
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">常用對應詞：</span>
+              <div id="dictEquivalents" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <!-- Example Sentences -->
+            <div id="dictExamplesContainer" class="flex flex-col gap-2 pt-1"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- Two-Column Responsive Layout -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       <!-- LEFT COLUMN: Input & Quick Phrase Templates -->
@@ -756,7 +897,9 @@
       model: loadString(STORAGE_KEYS.MODEL, 'gemini-3.5-flash-lite'),
       direction: loadString(STORAGE_KEYS.DIRECTION, 'zh-en'), // 'zh-en' | 'en-zh'
       selectedCategory: '全部',
-      isTranslating: false
+      isTranslating: false,
+      isLookingUpDict: false,
+      lastDictEntry: null
     };
 
     // ==========================================
@@ -1354,55 +1497,229 @@ Return a strictly valid JSON object with these exact keys:
     }
 
     // ==========================================
-    // Quick Phrase Library Rendering
+    // Cambridge Dictionary Lookup
     // ==========================================
-    function renderQuickPhrases() {
-      const categories = ['全部', ...new Set(QUICK_PHRASES.map((p) => p.category))];
-      const tabsEl = document.getElementById('phraseCategoryTabs');
-      const listEl = document.getElementById('quickPhraseList');
+    function openCambridgeOfficial() {
+      const term = document.getElementById('dictSearchInput').value.trim();
+      const dir = document.getElementById('dictDirectionSelect').value;
+      const baseZhEn = 'https://dictionary.cambridge.org/zht/%E8%A9%9E%E5%85%B8/%E6%BC%A2%E8%AA%9E-%E7%B9%81%E9%AB%94-%E8%8B%B1%E8%AA%9E/';
+      const baseEnZh = 'https://dictionary.cambridge.org/zht/%E8%A9%9E%E5%85%B8/%E8%8B%B1%E8%AA%9E-%E6%BC%A2%E8%AA%9E-%E7%B9%81%E9%AB%94/';
+      const url = term
+        ? (dir === 'zh-en' ? baseZhEn : baseEnZh) + encodeURIComponent(term)
+        : (dir === 'zh-en' ? baseZhEn : baseEnZh);
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
 
-      tabsEl.innerHTML = '';
-      categories.forEach((cat) => {
-        const active = cat === state.selectedCategory;
+    function setDictLoadingUI(isLoading) {
+      state.isLookingUpDict = isLoading;
+      const btn = document.getElementById('dictLookupBtn');
+      const icon = document.getElementById('dictLookupIcon');
+      const spinner = document.getElementById('dictLookupSpinner');
+      const text = document.getElementById('dictLookupText');
+
+      btn.disabled = isLoading;
+      if (isLoading) {
+        icon.classList.add('hidden');
+        spinner.classList.remove('hidden');
+        text.textContent = '查詢中...';
+      } else {
+        icon.classList.remove('hidden');
+        spinner.classList.add('hidden');
+        text.textContent = '查詢詞彙';
+      }
+    }
+
+    async function callGeminiDictionaryLookup(term, direction) {
+      const apiKey = (state.apiKey || '').trim();
+      const primaryModel = (state.model || 'gemini-3.5-flash-lite').trim();
+      if (!apiKey) {
+        throw new Error('尚未設定 Gemini API Key，請先點擊右上角「API Key 設定」輸入金鑰。');
+      }
+
+      const isZhToEn = direction === 'zh-en';
+      const systemPrompt = `You are a Cambridge Dictionary (Traditional Chinese–English) lexicographer specializing in engineering and general technical vocabulary.
+Given a ${isZhToEn ? 'Traditional Chinese' : 'English'} word or phrase, return a concise, accurate Cambridge Dictionary-style entry as a strictly valid JSON object with these exact keys:
+- "headword": The primary ${isZhToEn ? 'English' : 'Traditional Chinese'} equivalent word or phrase.
+- "partOfSpeech": Part of speech (e.g., "noun", "verb", "adjective", "noun [C/U]").
+- "ukIpa": UK IPA pronunciation of the English word (e.g., "/ˈtaɪm.aʊt/").
+- "usIpa": US IPA pronunciation of the English word (e.g., "/ˈtaɪm.aʊt/").
+- "definition": Concise, clear definition in Traditional Chinese (with English nuance if helpful).
+- "equivalents": An array of 2 to 5 common ${isZhToEn ? 'English' : 'Traditional Chinese'} equivalent words/phrases.
+- "examples": An array of 1 to 2 objects, each with "en" (practical English sentence, engineering context preferred when relevant) and "zh" (Traditional Chinese translation).`;
+
+      const userPrompt = `Look up this ${isZhToEn ? 'Traditional Chinese' : 'English'} term in Cambridge Dictionary style: "${term}"`;
+
+      const payload = {
+        contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        generationConfig: { responseMimeType: 'application/json' }
+      };
+
+      const candidates = [primaryModel, ...FALLBACK_MODELS.filter((m) => m !== primaryModel)];
+      let lastError = null;
+
+      for (let i = 0; i < candidates.length; i++) {
+        const model = candidates[i];
+        const isFallback = i > 0;
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+        if (isFallback) {
+          const textEl = document.getElementById('dictLookupText');
+          if (textEl) textEl.textContent = `切換 ${model}...`;
+        }
+
+        try {
+          const response = await fetchWithTimeout(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          }, REQUEST_TIMEOUT_MS);
+
+          if (!response.ok) {
+            let errMsg = response.statusText;
+            try {
+              const errJson = await response.json();
+              errMsg = errJson?.error?.message || errMsg;
+            } catch {
+              // Keep default statusText
+            }
+            const err = new Error(formatApiErrorHint(response.status, errMsg));
+            err.httpStatus = response.status;
+            if (response.status === 503 && i < candidates.length - 1) {
+              lastError = err;
+              continue;
+            }
+            throw err;
+          }
+
+          const result = await response.json();
+          const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!rawText) {
+            throw new Error('模型未回傳有效的詞彙資料，請稍後再試。');
+          }
+          const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+          const parsed = JSON.parse(cleaned);
+          return {
+            ...parsed,
+            modelUsed: model,
+            usedFallback: isFallback
+          };
+        } catch (err) {
+          if (err && err.name === 'AbortError') {
+            const timeoutErr = new Error(formatApiErrorHint('TIMEOUT', `模型 ${model} 超過 15 秒未回應`));
+            timeoutErr.isTimeout = true;
+            if (i < candidates.length - 1) {
+              lastError = timeoutErr;
+              continue;
+            }
+            throw timeoutErr;
+          }
+          if (err.httpStatus !== 503 && !err.isTimeout) {
+            throw err;
+          }
+          lastError = err;
+        }
+      }
+
+      throw lastError || new Error('所有可用模型皆暫時無法服務，請稍後再試。');
+    }
+
+    function renderDictResult(entry) {
+      const panel = document.getElementById('dictResultPanel');
+      const errBox = document.getElementById('dictErrorBox');
+      const content = document.getElementById('dictEntryContent');
+
+      errBox.classList.add('hidden');
+      content.classList.remove('hidden');
+      content.classList.add('flex');
+      panel.classList.remove('hidden');
+
+      state.lastDictEntry = entry;
+      document.getElementById('dictHeadword').textContent = entry.headword || '';
+      document.getElementById('dictPos').textContent = entry.partOfSpeech || '';
+
+      const modelBadge = document.getElementById('dictModelBadge');
+      if (entry.usedFallback && entry.modelUsed) {
+        modelBadge.className = 'text-[10px] px-2 py-0.5 rounded-full font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300';
+        modelBadge.textContent = `備援模型：${entry.modelUsed}`;
+        modelBadge.classList.remove('hidden');
+      } else {
+        modelBadge.classList.add('hidden');
+      }
+
+      const phoneticsEl = document.getElementById('dictPhonetics');
+      phoneticsEl.innerHTML = '';
+      if (entry.ukIpa) {
+        phoneticsEl.innerHTML += `<span><strong class="text-slate-600 dark:text-slate-300">UK</strong> ${entry.ukIpa}</span>`;
+      }
+      if (entry.usIpa) {
+        phoneticsEl.innerHTML += `<span><strong class="text-slate-600 dark:text-slate-300">US</strong> ${entry.usIpa}</span>`;
+      }
+
+      document.getElementById('dictDefinition').textContent = entry.definition || '';
+
+      const eqContainer = document.getElementById('dictEquivalents');
+      eqContainer.innerHTML = '';
+      const equivalents = Array.isArray(entry.equivalents) ? entry.equivalents : [];
+      equivalents.forEach((eq) => {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = `px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap transition-colors ${
-          active
-            ? 'bg-blue-600 text-white'
-            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-        }`;
-        btn.textContent = cat;
-        btn.addEventListener('click', () => {
-          state.selectedCategory = cat;
-          renderQuickPhrases();
-        });
-        tabsEl.appendChild(btn);
+        btn.title = '點擊複製';
+        btn.className = 'px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 border border-slate-200 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-700 text-xs font-medium text-slate-700 dark:text-slate-200 transition-colors';
+        btn.textContent = eq;
+        btn.addEventListener('click', () => copyTextToClipboard(eq));
+        eqContainer.appendChild(btn);
       });
 
-      const filtered =
-        state.selectedCategory === '全部'
-          ? QUICK_PHRASES
-          : QUICK_PHRASES.filter((p) => p.category === state.selectedCategory);
-
-      listEl.innerHTML = '';
-      filtered.forEach((item) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'w-full text-left p-2.5 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 hover:border-blue-300 dark:hover:border-blue-700 hover:bg-blue-50/60 dark:hover:bg-blue-950/30 transition-all group';
-        btn.innerHTML = `
-          <div class="flex items-start justify-between gap-2">
-            <span class="text-xs leading-relaxed text-slate-700 dark:text-slate-200 group-hover:text-blue-700 dark:group-hover:text-blue-300">${item.text}</span>
-            <span class="text-[10px] shrink-0 px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-400">帶入</span>
-          </div>
-          <span class="inline-block mt-1 text-[10px] text-slate-400">${item.category}</span>
+      const exContainer = document.getElementById('dictExamplesContainer');
+      exContainer.innerHTML = '';
+      const examples = Array.isArray(entry.examples) ? entry.examples : [];
+      examples.forEach((ex) => {
+        const box = document.createElement('div');
+        box.className = 'rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 px-3.5 py-2.5 text-xs leading-relaxed';
+        box.innerHTML = `
+          <p class="text-slate-800 dark:text-slate-100 font-medium">${ex.en || ''}</p>
+          <p class="text-slate-500 dark:text-slate-400 mt-0.5">${ex.zh || ''}</p>
         `;
-        btn.addEventListener('click', () => {
-          setDirection('zh-en');
-          document.getElementById('sourceInput').value = item.text;
-          handleTranslate();
-        });
-        listEl.appendChild(btn);
+        exContainer.appendChild(box);
       });
+    }
+
+    async function handleDictLookup() {
+      if (state.isLookingUpDict) return;
+      const input = document.getElementById('dictSearchInput');
+      const term = input.value.trim();
+      const dir = document.getElementById('dictDirectionSelect').value;
+
+      if (!term) {
+        showToast('請輸入要查詢的單字或詞彙', 'info');
+        input.focus();
+        return;
+      }
+
+      if (!state.apiKey || !state.apiKey.trim()) {
+        showToast('請先設定您的 Gemini API Key', 'info');
+        openApiKeyModal();
+        return;
+      }
+
+      setDictLoadingUI(true);
+      const panel = document.getElementById('dictResultPanel');
+      const errBox = document.getElementById('dictErrorBox');
+      const content = document.getElementById('dictEntryContent');
+      errBox.classList.add('hidden');
+
+      try {
+        const entry = await callGeminiDictionaryLookup(term, dir);
+        renderDictResult(entry);
+      } catch (err) {
+        content.classList.add('hidden');
+        errBox.textContent = `查詢失敗：${err.message}`;
+        errBox.classList.remove('hidden');
+        panel.classList.remove('hidden');
+      } finally {
+        setDictLoadingUI(false);
+      }
     }
 
     // ==========================================
@@ -1552,6 +1869,56 @@ Return a strictly valid JSON object with these exact keys:
     }
 
     // ==========================================
+    // Quick Phrase Library Rendering
+    // ==========================================
+    function renderQuickPhrases() {
+      const tabsEl = document.getElementById('phraseCategoryTabs');
+      const listEl = document.getElementById('quickPhraseList');
+      if (!tabsEl || !listEl) return;
+
+      const categories = ['全部', ...new Set(QUICK_PHRASES.map((p) => p.category))];
+      tabsEl.innerHTML = '';
+
+      categories.forEach((cat) => {
+        const isActive = state.selectedCategory === cat;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = isActive
+          ? 'px-2.5 py-1 rounded-lg bg-blue-600 text-white text-[11px] font-semibold whitespace-nowrap shrink-0 transition-colors'
+          : 'px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors';
+        btn.textContent = cat;
+        btn.addEventListener('click', () => {
+          state.selectedCategory = cat;
+          renderQuickPhrases();
+        });
+        tabsEl.appendChild(btn);
+      });
+
+      const filtered = state.selectedCategory === '全部'
+        ? QUICK_PHRASES
+        : QUICK_PHRASES.filter((p) => p.category === state.selectedCategory);
+
+      listEl.innerHTML = '';
+      filtered.forEach((phrase) => {
+        const itemBtn = document.createElement('button');
+        itemBtn.type = 'button';
+        itemBtn.className = 'w-full text-left p-2.5 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 hover:border-blue-400 dark:hover:border-blue-600 hover:bg-blue-50/40 dark:hover:bg-blue-950/30 transition-all group';
+        itemBtn.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <span class="text-xs text-slate-700 dark:text-slate-200 leading-relaxed">${phrase.text}</span>
+            <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-700 text-slate-500 dark:text-slate-300 shrink-0 group-hover:bg-blue-100 dark:group-hover:bg-blue-900/60 group-hover:text-blue-700 dark:group-hover:text-blue-300">${phrase.category}</span>
+          </div>
+        `;
+        itemBtn.addEventListener('click', () => {
+          setDirection('zh-en');
+          document.getElementById('sourceInput').value = phrase.text;
+          handleTranslate();
+        });
+        listEl.appendChild(itemBtn);
+      });
+    }
+
+    // ==========================================
     // Event Listeners & Initialization
     // ==========================================
     function syncVietnameseToggles(checked) {
@@ -1606,6 +1973,54 @@ Return a strictly valid JSON object with these exact keys:
       document.getElementById('clearInputBtn').addEventListener('click', () => {
         document.getElementById('sourceInput').value = '';
         document.getElementById('sourceInput').focus();
+      });
+
+      // Cambridge Dictionary Lookup listeners
+      const dictInput = document.getElementById('dictSearchInput');
+      const dictClearBtn = document.getElementById('dictClearBtn');
+      dictInput.addEventListener('input', () => {
+        dictClearBtn.classList.toggle('hidden', !dictInput.value.trim());
+      });
+      dictInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          handleDictLookup();
+        }
+      });
+      dictClearBtn.addEventListener('click', () => {
+        dictInput.value = '';
+        dictClearBtn.classList.add('hidden');
+        dictInput.focus();
+      });
+      document.getElementById('dictLookupBtn').addEventListener('click', handleDictLookup);
+      document.getElementById('openCambridgeBtn').addEventListener('click', openCambridgeOfficial);
+      document.getElementById('dictClosePanelBtn').addEventListener('click', () => {
+        document.getElementById('dictResultPanel').classList.add('hidden');
+      });
+      document.getElementById('dictCopyWordBtn').addEventListener('click', () => {
+        if (state.lastDictEntry?.headword) {
+          copyTextToClipboard(state.lastDictEntry.headword);
+        }
+      });
+      document.getElementById('dictInsertToInputBtn').addEventListener('click', () => {
+        const word = state.lastDictEntry?.headword;
+        if (!word) return;
+        const sourceEl = document.getElementById('sourceInput');
+        sourceEl.value = sourceEl.value ? `${sourceEl.value} ${word}` : word;
+        sourceEl.focus();
+        showToast(`已帶入翻譯框：${word}`);
+      });
+      document.getElementById('dictAddGlossaryBtn').addEventListener('click', () => {
+        const word = state.lastDictEntry?.headword?.trim();
+        if (!word) return;
+        if (state.glossary.some((t) => t.toLowerCase() === word.toLowerCase())) {
+          showToast('此詞彙已在專有名詞庫中', 'info');
+          return;
+        }
+        state.glossary.unshift(word);
+        saveJSON(STORAGE_KEYS.GLOSSARY, state.glossary);
+        updateBadges();
+        showToast(`已加入專有名詞庫：${word}`);
       });
 
       // Dismiss error
