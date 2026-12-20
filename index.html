@@ -299,13 +299,16 @@
         <!-- Results Container -->
         <div id="resultsContainer" class="hidden flex-col gap-4">
           <!-- Preserved Terms Tags Bar -->
-          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 px-4 py-3 flex flex-wrap items-center gap-2 shadow-sm">
-            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mr-1">
-              本次保留術語：
-            </span>
-            <div id="preservedTermsTags" class="flex flex-wrap gap-1.5">
-              <!-- Tags rendered here -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 px-4 py-3 flex flex-wrap items-center justify-between gap-2 shadow-sm">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mr-1">
+                本次保留術語：
+              </span>
+              <div id="preservedTermsTags" class="flex flex-wrap gap-1.5">
+                <!-- Tags rendered here -->
+              </div>
             </div>
+            <div id="modelUsedBadge" class="hidden text-[11px] px-2.5 py-0.5 rounded-full font-medium"></div>
           </div>
 
           <!-- Card 1: Formal Email / Report -->
@@ -519,9 +522,10 @@
             id="modelSelect"
             class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950/60 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500"
           >
-            <option value="gemini-2.5-flash">gemini-2.5-flash（預設推薦）</option>
-            <option value="gemini-2.0-flash">gemini-2.0-flash</option>
-            <option value="gemini-1.5-flash">gemini-1.5-flash</option>
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（預設推薦）</option>
+            <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite（極速 / 低成本）</option>
+            <option value="gemini-3.8-flash">gemini-3.8-flash（高品質主力）</option>
+            <option value="gemini-3.6-flash">gemini-3.6-flash（備援穩定）</option>
             <option value="custom">自訂模型名稱...</option>
           </select>
         </div>
@@ -619,10 +623,10 @@
     const DEFAULT_GLOSSARY = [
       'AA8', 'WLC', 'WLC CAL', 'QT1', 'CFN4', 'P1.1', 'MPP', '15W',
       'AOW drop', 'connection_status fail', 'DOE', 'GRR', 'FACA', '8D',
-      'SOP', 'OSS', 'FA', 'co-work', 'loop', 'audit', 'PASS', 'log',
-      'timeout', 'tester', 'Wi-Fi router', 'Wi-Fi channel', 'power supply',
-      'sheet metal', 'metal plate', 'power cable', 'RP-SMA', 'PC', 'gap',
-      'gripper', 'kest', 'NFC'
+      'SOP', 'OSS', 'FA', 'co-work', 'loop', 'audit', 'PASS', 'FAIL',
+      'FATP', 'ATE', 'DUT', 'log', 'timeout', 'tester', 'Wi-Fi router',
+      'Wi-Fi channel', 'power supply', 'sheet metal', 'metal plate',
+      'power cable', 'RP-SMA', 'PC', 'gap', 'gripper', 'kest', 'NFC'
     ];
 
     const QUICK_PHRASES = [
@@ -655,23 +659,23 @@
         text: '結果非預期,請協助分析它'
       },
       {
-        category: 'DOE 與紀律提醒',
+        category: 'DOE 與紀錄提醒',
         text: '請重視紀錄所有DOE的數據和歷程。請主動更新。'
       },
       {
-        category: 'DOE 與紀律提醒',
+        category: 'DOE 與紀錄提醒',
         text: '大家一定要有一個觀念! 在做DOE或者排查問題的時候。任何一點小變動，都可以引起差異導致分析方向錯誤! 需要更加小心謹慎!'
       },
       {
-        category: '現場 OSS / 照片確認',
+        category: '現場 OSS / 檢查',
         text: '請再幫忙檢查wifi天線有沒有鬆、天線有沒有碰觸到金屬板和擺放位置附近有沒有電源線'
       },
       {
-        category: '現場 OSS / 照片確認',
+        category: '現場 OSS / 檢查',
         text: '謝謝你的回覆；請問現場OSS已經收到SOP嗎? 請確保現場OSS都可以正確地架設'
       },
       {
-        category: '現場 OSS / 照片確認',
+        category: '現場 OSS / 檢查',
         text: '請提供一些照片'
       }
     ];
@@ -685,7 +689,18 @@
       MODEL: 'ate_translator_gemini_model_v1'
     };
 
-    const PRESET_MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
+    const PRESET_MODELS = [
+      'gemini-3.5-flash-lite',
+      'gemini-3.1-flash-lite',
+      'gemini-3.8-flash',
+      'gemini-3.6-flash'
+    ];
+    const FALLBACK_MODELS = [
+      'gemini-3.5-flash-lite',
+      'gemini-3.1-flash-lite',
+      'gemini-3.6-flash'
+    ];
+    const REQUEST_TIMEOUT_MS = 15000;
 
     // ==========================================
     // App State
@@ -695,7 +710,7 @@
       history: loadJSON(STORAGE_KEYS.HISTORY, []),
       includeVietnamese: loadJSON(STORAGE_KEYS.INCLUDE_VN, false),
       apiKey: loadString(STORAGE_KEYS.API_KEY, ''),
-      model: loadString(STORAGE_KEYS.MODEL, 'gemini-2.5-flash'),
+      model: loadString(STORAGE_KEYS.MODEL, 'gemini-3.5-flash-lite'),
       selectedCategory: '全部',
       isTranslating: false
     };
@@ -838,7 +853,7 @@
     function getSelectedModelFromModal() {
       const selectVal = document.getElementById('modelSelect').value;
       if (selectVal === 'custom') {
-        return document.getElementById('customModelInput').value.trim() || 'gemini-2.5-flash';
+        return document.getElementById('customModelInput').value.trim() || 'gemini-3.5-flash-lite';
       }
       return selectVal;
     }
@@ -891,12 +906,28 @@
       } else if (status === 403) {
         hint = '排查建議：權限不足。請確認 Google Cloud / AI Studio 專案已啟用 Generative Language API，且未設定過嚴的網域/IP 限制。';
       } else if (status === 404) {
-        hint = '排查建議：找不到指定的模型，請嘗試在「API Key 設定」中切換為 gemini-2.5-flash、gemini-2.0-flash 或 gemini-1.5-flash。';
+        hint = '排查建議：找不到指定的模型，請嘗試在「API Key 設定」中切換為 gemini-3.5-flash-lite、gemini-3.1-flash-lite 或 gemini-3.6-flash。';
       } else if (status === 429) {
         hint = '排查建議：超過 API 呼叫頻率或額度上限，請稍後再試或檢查 AI Studio 配額。';
+      } else if (status === 503) {
+        hint = '排查建議：Google 伺服器目前滿載或暫時無法服務 (503)，系統已自動嘗試切換備援模型，若仍失敗請稍後再試。';
+      } else if (status === 'TIMEOUT') {
+        hint = '排查建議：請求超過 15 秒未回應，可能為網路不穩、防火牆攔截或模型暫時無回應，請稍後再試或更換模型。';
       }
-      const base = `HTTP ${status}${detail ? `：${detail}` : ''}`;
+      const base = status === 'TIMEOUT'
+        ? `連線逾時 (Timeout)${detail ? `：${detail}` : ''}`
+        : `HTTP ${status}${detail ? `：${detail}` : ''}`;
       return hint ? `${base}\n${hint}` : base;
+    }
+
+    async function fetchWithTimeout(url, options, timeoutMs = REQUEST_TIMEOUT_MS) {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        return await fetch(url, { ...options, signal: controller.signal });
+      } finally {
+        clearTimeout(timeoutId);
+      }
     }
 
     async function testApiConnection() {
@@ -915,19 +946,19 @@
       testBtn.disabled = true;
       testBtn.textContent = '測試中...';
       statusBox.className = 'rounded-xl p-3 text-xs leading-relaxed bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300';
-      statusBox.textContent = `正在連線至模型 ${model}...`;
+      statusBox.textContent = `正在連線至模型 ${model}（逾時上限 15 秒）...`;
       statusBox.classList.remove('hidden');
 
       try {
         const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
-        const response = await fetch(apiUrl, {
+        const response = await fetchWithTimeout(apiUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             contents: [{ role: 'user', parts: [{ text: 'Reply with OK' }] }],
             generationConfig: { maxOutputTokens: 8 }
           })
-        });
+        }, REQUEST_TIMEOUT_MS);
 
         if (!response.ok) {
           let errMsg = response.statusText;
@@ -944,7 +975,11 @@
         statusBox.textContent = `連線成功！模型 ${model} 可正常使用。記得點擊「儲存至本機」。`;
       } catch (err) {
         statusBox.className = 'rounded-xl p-3 text-xs leading-relaxed bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 whitespace-pre-line';
-        statusBox.textContent = `連線失敗：${err.message}`;
+        if (err && err.name === 'AbortError') {
+          statusBox.textContent = `連線失敗：${formatApiErrorHint('TIMEOUT', '超過 15 秒無回應')}`;
+        } else {
+          statusBox.textContent = `連線失敗：${err.message}`;
+        }
       } finally {
         testBtn.disabled = false;
         testBtn.textContent = '測試連線';
@@ -952,16 +987,14 @@
     }
 
     // ==========================================
-    // Gemini API Integration
+    // Gemini API Integration (with 15s Timeout & 503 Fallback)
     // ==========================================
     async function callGeminiTranslate(sourceText, includeVietnamese) {
       const apiKey = (state.apiKey || '').trim();
-      const model = (state.model || 'gemini-2.5-flash').trim();
+      const primaryModel = (state.model || 'gemini-3.5-flash-lite').trim();
       if (!apiKey) {
         throw new Error('尚未設定 Gemini API Key，請先點擊右上角「API Key 設定」輸入金鑰。');
       }
-
-      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
       const glossaryStr = state.glossary.join(', ');
       const systemPrompt = `You are a senior FATP / ATE (Automated Test Equipment) engineering translator specializing in translating Traditional Chinese engineering messages into crisp, accurate English for global cross-functional teams (AA8, TE, PE, SW, EE, ME, FA, QE, PM).
@@ -991,39 +1024,82 @@ Return a strictly valid JSON object with these exact keys:
         }
       };
 
-      const response = await fetch(apiUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
+      // Build ordered candidate list: primaryModel first, then unique fallback models
+      const candidates = [primaryModel, ...FALLBACK_MODELS.filter((m) => m !== primaryModel)];
+      let lastError = null;
 
-      if (!response.ok) {
-        let errMsg = response.statusText;
-        try {
-          const errJson = await response.json();
-          errMsg = errJson?.error?.message || errMsg;
-        } catch {
-          // Keep default statusText
+      for (let i = 0; i < candidates.length; i++) {
+        const model = candidates[i];
+        const isFallback = i > 0;
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+        if (isFallback) {
+          const btnText = document.getElementById('translateBtnText');
+          if (btnText) btnText.textContent = `切換備援 ${model}...`;
         }
-        throw new Error(formatApiErrorHint(response.status, errMsg));
+
+        try {
+          const response = await fetchWithTimeout(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          }, REQUEST_TIMEOUT_MS);
+
+          if (!response.ok) {
+            let errMsg = response.statusText;
+            try {
+              const errJson = await response.json();
+              errMsg = errJson?.error?.message || errMsg;
+            } catch {
+              // Keep default statusText
+            }
+            const err = new Error(formatApiErrorHint(response.status, errMsg));
+            err.httpStatus = response.status;
+            // Only retry on HTTP 503 (Service Unavailable)
+            if (response.status === 503 && i < candidates.length - 1) {
+              lastError = err;
+              continue;
+            }
+            throw err;
+          }
+
+          const result = await response.json();
+          const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!rawText) {
+            throw new Error('模型未回傳有效的翻譯內容，請稍後再試。');
+          }
+
+          // Clean optional markdown fences if returned by some model versions
+          const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+          const parsed = JSON.parse(cleaned);
+
+          return {
+            formalEmail: parsed.formal || parsed.formalEmail || '',
+            quickChat: parsed.chat || parsed.quickChat || '',
+            vietnamese: parsed.vietnamese || '',
+            preservedTerms: Array.isArray(parsed.preservedTerms) ? parsed.preservedTerms : [],
+            modelUsed: model,
+            usedFallback: isFallback
+          };
+        } catch (err) {
+          if (err && err.name === 'AbortError') {
+            const timeoutErr = new Error(formatApiErrorHint('TIMEOUT', `模型 ${model} 超過 15 秒未回應`));
+            timeoutErr.isTimeout = true;
+            if (i < candidates.length - 1) {
+              lastError = timeoutErr;
+              continue;
+            }
+            throw timeoutErr;
+          }
+          // Re-throw non-503/non-timeout errors immediately
+          if (err.httpStatus !== 503 && !err.isTimeout) {
+            throw err;
+          }
+          lastError = err;
+        }
       }
 
-      const result = await response.json();
-      const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (!rawText) {
-        throw new Error('模型未回傳有效的翻譯內容，請稍後再試。');
-      }
-
-      // Clean optional markdown fences if returned by some model versions
-      const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
-      const parsed = JSON.parse(cleaned);
-
-      return {
-        formalEmail: parsed.formal || parsed.formalEmail || '',
-        quickChat: parsed.chat || parsed.quickChat || '',
-        vietnamese: parsed.vietnamese || '',
-        preservedTerms: Array.isArray(parsed.preservedTerms) ? parsed.preservedTerms : []
-      };
+      throw lastError || new Error('所有可用模型皆暫時無法服務，請稍後再試。');
     }
 
     // ==========================================
@@ -1051,7 +1127,7 @@ Return a strictly valid JSON object with these exact keys:
       } else {
         icon.classList.remove('hidden');
         spinner.classList.add('hidden');
-        btnText.textContent = '立即翻譯';
+        btnText.textContent = '開始翻譯';
         loadingState.classList.add('hidden');
         loadingState.classList.remove('flex');
       }
@@ -1077,6 +1153,7 @@ Return a strictly valid JSON object with these exact keys:
       const vnCard = document.getElementById('vietnameseCard');
       const vnEl = document.getElementById('vnOutputText');
       const tagsContainer = document.getElementById('preservedTermsTags');
+      const modelBadge = document.getElementById('modelUsedBadge');
 
       formalEl.textContent = data.formalEmail || '';
       chatEl.textContent = data.quickChat || '';
@@ -1087,6 +1164,19 @@ Return a strictly valid JSON object with these exact keys:
       } else {
         vnEl.textContent = '';
         vnCard.classList.add('hidden');
+      }
+
+      if (data.modelUsed) {
+        if (data.usedFallback) {
+          modelBadge.className = 'text-[11px] px-2.5 py-0.5 rounded-full font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300 border border-amber-200 dark:border-amber-800';
+          modelBadge.textContent = `已自動切換備援模型：${data.modelUsed}`;
+        } else {
+          modelBadge.className = 'text-[11px] px-2.5 py-0.5 rounded-full font-medium bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700';
+          modelBadge.textContent = `模型：${data.modelUsed}`;
+        }
+        modelBadge.classList.remove('hidden');
+      } else {
+        modelBadge.classList.add('hidden');
       }
 
       tagsContainer.innerHTML = '';
@@ -1138,7 +1228,9 @@ Return a strictly valid JSON object with these exact keys:
           formalEmail: data.formalEmail,
           quickChat: data.quickChat,
           vietnamese: data.vietnamese || '',
-          preservedTerms: data.preservedTerms || []
+          preservedTerms: data.preservedTerms || [],
+          modelUsed: data.modelUsed || '',
+          usedFallback: Boolean(data.usedFallback)
         };
         state.history.unshift(entry);
         if (state.history.length > 50) state.history = state.history.slice(0, 50);
